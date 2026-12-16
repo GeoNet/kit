@@ -286,7 +286,7 @@ func AssetHandler(r *http.Request, h http.Header, b *bytes.Buffer) error {
 	return nil
 }
 
-// UpdateAsset adds a single asset file to the assetStore. This is useful
+// UpdateAsset adds or replaces a single asset file in the assetStore. This is useful
 // in development to support hot reloading changes to asset files.
 func UpdateAsset(file string) error {
 	assetStore.mu.Lock()
@@ -301,11 +301,12 @@ func UpdateAsset(file string) error {
 	if err != nil {
 		return err
 	}
-	// Remove existing asset
-	existing := assetStore.assets[strings.TrimPrefix(file, assetStore.prefix)]
-	delete(assetStore.assets, existing.hashedPath)
-	delete(assetStore.assets, existing.path)
-	delete(assetStore.hashes, existing.path)
+	// Remove existing asset, if any; a new file isn't in the store yet
+	if existing, ok := assetStore.assets[strings.TrimPrefix(file, assetStore.prefix)]; ok {
+		delete(assetStore.assets, existing.hashedPath)
+		delete(assetStore.assets, existing.path)
+		delete(assetStore.hashes, existing.path)
+	}
 
 	// Add updated asset
 	assetStore.assets[a.hashedPath] = a

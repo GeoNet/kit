@@ -227,6 +227,41 @@ func TestUpdateAsset(t *testing.T) {
 	}
 }
 
+func TestUpdateAssetNewFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	input, err := os.ReadFile("testdata/leaflet.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmpDir, "leaflet.css"), input, 0600); err != nil { //nolint:gosec
+		t.Fatal(err)
+	}
+
+	if err := InitAssets(tmpDir, tmpDir); err != nil {
+		t.Fatal(err)
+	}
+
+	newPath := filepath.Join(tmpDir, "new.js")
+	if err := os.WriteFile(newPath, []byte("console.log('new');"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := UpdateAsset(newPath); err != nil {
+		t.Fatalf("failed to update asset: %v", err)
+	}
+
+	got, ok := assetStore.assets["/new.js"]
+	if !ok {
+		t.Fatal("path /new.js not found in store")
+	}
+	if _, ok := assetStore.assets[got.hashedPath]; !ok {
+		t.Fatalf("hashed path %s not found in store", got.hashedPath)
+	}
+	if _, ok := assetStore.assets["/leaflet.css"]; !ok {
+		t.Error("path /leaflet.css not found in store")
+	}
+}
+
 func TestCreateSubResourceTag(t *testing.T) {
 	err := InitAssets("testdata", "testdata")
 	if err != nil {
